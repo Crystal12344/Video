@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ClipForge AI — Нарезка видео с телефона</title>
+  <title>ClipForge Studio — Умная нарезка видео</title>
   <script src="https://tailwindcss.com"></script>
   <script src="https://unpkg.com"></script>
   <script src="https://cloudflare.com"></script>
@@ -11,196 +11,396 @@
   <script src="https://unpkg.com"></script>
   <style>
     body { -webkit-tap-highlight-color: transparent; }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #0B0D12; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090B10; }
     ::-webkit-scrollbar-thumb { background: #262C3D; border-radius: 9999px; }
+    .glass { background: rgba(19, 23, 34, 0.85); backdrop-filter: blur(12px); }
+    input[type="range"] { accent-color: #8b5cf6; }
   </style>
 </head>
-<body class="min-h-screen bg-[#0B0D12] text-slate-100 font-sans pb-12">
+<body class="min-h-screen bg-[#090B10] text-slate-100 font-sans pb-24">
 
-  <!-- Шапка -->
-  <header class="border-b border-white/10 bg-[#11141D]/95 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center">
-          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
+  <!-- Верхняя панель навигации -->
+  <header class="border-b border-white/10 bg-[#0E111A]/95 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-amber-500 flex items-center justify-center shadow-lg shadow-violet-600/25">
+          <i data-lucide="scissors" class="w-5 h-5 text-white"></i>
         </div>
-        <h1 class="font-bold text-base tracking-tight">ClipForge AI</h1>
-      </div>
-      <span id="ffmpeg-badge" class="px-2.5 py-1 rounded-full border text-[11px] border-amber-500/30 bg-amber-500/10 text-amber-300">
-        ◌ Загрузка FFmpeg...
-      </span>
-    </div>
-  </header>
-
-  <main class="max-w-3xl mx-auto px-3.5 py-5 space-y-5">
-
-    <!-- 1. Загрузка видео -->
-    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
-      <h2 class="font-semibold text-sm flex items-center gap-2">
-        <i data-lucide="upload" class="w-4 h-4 text-violet-400"></i> 1. Загрузка видео из галереи
-      </h2>
-
-      <label id="drop-zone" class="border-2 border-dashed border-white/15 active:border-violet-500 bg-[#0D1018] rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer">
-        <i data-lucide="folder-up" class="w-7 h-7 text-violet-400 mb-1.5"></i>
-        <p class="text-sm font-medium">Нажмите, чтобы выбрать 2 или более видео</p>
-        <p class="text-[11px] text-slate-400 mt-1">1-е видео — Основное (со звуком), остальные — Фон (без звука)</p>
-        <input id="file-input-auto" type="file" accept="video/*" multiple class="hidden" />
-      </label>
-
-      <div class="space-y-3">
-        <!-- Основное видео -->
-        <div class="bg-[#0D1018] border border-violet-500/30 rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-violet-400 flex items-center gap-1">
-              <i data-lucide="film" class="w-3.5 h-3.5"></i> Основное видео
-            </span>
-            <label class="text-xs text-violet-300 underline cursor-pointer">
-              Выбрать
-              <input id="file-input-main" type="file" accept="video/*" class="hidden" />
-            </label>
-          </div>
-          <div id="main-video-box" class="text-xs text-slate-500 py-2 text-center">
-            Не выбрано (подкаст, фильм, интервью)
-          </div>
-        </div>
-
-        <!-- Дополнительные видео -->
-        <div class="bg-[#0D1018] border border-cyan-500/30 rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
-              <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Дополнительные (Фон)
-            </span>
-            <label class="text-xs text-cyan-300 underline cursor-pointer">
-              + Добавить
-              <input id="file-input-bg" type="file" accept="video/*" multiple class="hidden" />
-            </label>
-          </div>
-          <div id="bg-videos-box" class="text-xs text-slate-500 py-2 text-center space-y-1.5 max-h-28 overflow-y-auto">
-            Геймплей GTA / Minecraft (будут чередоваться)
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Настройка макета и пропорций -->
-    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
-      <h2 class="font-semibold text-sm flex items-center gap-2">
-        <i data-lucide="arrow-up-down" class="w-4 h-4 text-fuchsia-400"></i> 2. Пропорции и расположение
-      </h2>
-
-      <div class="grid grid-cols-1 gap-2.5">
         <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Итоговый формат экрана</label>
-          <select id="canvas-format" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-3 py-2.5 text-sm">
-            <option value="9:16" selected>9:16 Shorts / Reels (720×1280)</option>
-            <option value="9:16-hd">9:16 Full HD (1080×1920)</option>
-            <option value="4:5">4:5 Лента (1080×1350)</option>
-            <option value="1:1">1:1 Квадрат (1080×1080)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Основное видео</label>
-            <select id="main-ratio" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2.5 text-sm">
-              <option value="16:9" selected>16:9</option>
-              <option value="1:1">1:1</option>
-              <option value="4:5">4:5</option>
-              <option value="9:16">9:16</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Доп. видео</label>
-            <select id="bg-ratio" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2.5 text-sm">
-              <option value="9:16" selected>9:16</option>
-              <option value="1:1">1:1</option>
-              <option value="16:9">16:9</option>
-              <option value="4:5">4:5</option>
-            </select>
-          </div>
+          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight">ClipForge Studio</h1>
+          <p class="text-[11px] text-slate-400">Автомонтаж для Телефона и ПК</p>
         </div>
       </div>
 
-      <div class="flex items-center justify-between bg-[#0D1018] p-2.5 rounded-xl border border-white/10">
-        <span class="text-xs text-slate-300">Основное видео:</span>
-        <div class="flex bg-[#161B28] p-1 rounded-lg">
-          <button id="pos-top" type="button" class="px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white">Сверху</button>
-          <button id="pos-bottom" type="button" class="px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400">Снизу</button>
-        </div>
+      <div class="flex items-center gap-2">
+        <span id="ffmpeg-badge" class="px-3 py-1.5 rounded-full border text-[11px] font-medium border-amber-500/30 bg-amber-500/10 text-amber-300">
+          ◌ Загрузка движка...
+        </span>
       </div>
-    </section>
+    </div>
 
-    <!-- 3. Google Gemini AI -->
-    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
-      <h2 class="font-semibold text-sm flex items-center gap-2">
-        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> 3. Умная нарезка через Google Gemini AI
-      </h2>
-
-      <div class="space-y-2">
-        <input id="api-key-input" type="password" placeholder="Вставьте Google Gemini API Key" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-3 py-2.5 text-sm" />
-        <div class="grid grid-cols-2 gap-2">
-          <select id="ai-model-select" class="bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2 text-xs">
-            <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
-          </select>
-          <button id="connect-ai-btn" type="button" class="bg-white/10 active:bg-white/20 text-xs font-medium rounded-xl px-3 py-2">
-            Подключить ИИ
-          </button>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <span class="block text-[11px] text-slate-400">Длительность одного клипа (остаток в конце сохраняется):</span>
-        <div class="grid grid-cols-4 gap-1.5" id="duration-buttons">
-          <button data-sec="30" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">30с</button>
-          <button data-sec="45" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300">45с</button>
-          <button data-sec="60" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">60с</button>
-          <button data-sec="0" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">ИИ</button>
-        </div>
-      </div>
-
-      <button id="analyze-btn" type="button" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-sm font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg">
-        <i data-lucide="sparkles" class="w-4 h-4"></i> Найти моменты и разбить
-      </button>
-
-      <div id="segments-box" class="hidden bg-[#0D1018] border border-white/10 rounded-xl p-3 space-y-1.5 max-h-40 overflow-y-auto"></div>
-    </section>
-
-    <!-- 4. Live Preview и Генерация -->
-    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 flex flex-col items-center">
-      <div class="w-full flex items-center justify-between mb-3">
-        <h2 class="font-semibold text-sm">Live Preview</h2>
-        <span id="preview-res-label" class="text-[11px] text-slate-400">720×1280</span>
-      </div>
-
-      <div id="preview-canvas" class="relative bg-black rounded-2xl overflow-hidden border-2 border-white/15 shadow-xl flex flex-col" style="width: 210px; height: 373px;">
-        <div id="preview-top" style="height: 32%;" class="relative w-full overflow-hidden bg-slate-900 flex items-center justify-center border-b border-white/10">
-          <span class="text-[11px] text-slate-500">Основное (16:9)</span>
-        </div>
-        <div id="preview-bottom" style="height: 68%;" class="relative w-full overflow-hidden bg-slate-950 flex items-center justify-center">
-          <span class="text-[11px] text-slate-500">Доп. видео (9:16)</span>
-        </div>
-      </div>
-
-      <button id="render-btn" type="button" class="mt-4 w-full bg-emerald-600 active:bg-emerald-500 disabled:opacity-40 text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg">
-        <i data-lucide="play" class="w-5 h-5"></i>
-        <span id="render-btn-text">Сгенерировать все клипы</span>
-      </button>
-
-      <p id="status-log" class="text-xs text-slate-400 mt-2.5 text-center"></p>
-    </section>
-
-    <!-- 5. Готовые ролики -->
-    <section id="results-section" class="hidden bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h2 id="results-title" class="font-semibold text-sm">Готовые ролики</h2>
-        <button id="download-zip-btn" type="button" class="bg-violet-600 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5">
-          <i data-lucide="archive" class="w-3.5 h-3.5"></i> Всё в ZIP
+    <!-- Меню переключения шагов -->
+    <nav class="border-t border-white/5 bg-[#0B0E16]">
+      <div class="max-w-5xl mx-auto px-3 py-2 grid grid-cols-3 gap-1.5">
+        <button onclick="switchTab('step1')" id="tab-step1" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold bg-violet-600 text-white shadow-md shadow-violet-600/20 transition">
+          <span class="w-4 h-4 rounded-full bg-white/20 text-[10px] flex items-center justify-center">1</span>
+          <span>Видео и Пример</span>
+        </button>
+        <button onclick="switchTab('step2')" id="tab-step2" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
+          <span class="w-4 h-4 rounded-full bg-white/10 text-[10px] flex items-center justify-center">2</span>
+          <span>Макет и Звук</span>
+        </button>
+        <button onclick="switchTab('step3')" id="tab-step3" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
+          <span class="w-4 h-4 rounded-full bg-white/10 text-[10px] flex items-center justify-center">3</span>
+          <span>Готовые клипы</span>
+          <span id="clips-counter-badge" class="hidden ml-1 bg-emerald-500 text-black text-[10px] font-bold px-1.5 rounded-full">0</span>
         </button>
       </div>
-      <div id="results-list" class="space-y-3"></div>
-    </section>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- ==================== ШАГ 1: ЗАГРУЗКА ВИДЕО И ПРИМЕРА ==================== -->
+    <div id="view-step1" class="space-y-5">
+
+      <!-- Быстрая загрузка всех файлов -->
+      <section class="glass border border-white/10 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-5 h-5 text-violet-400"></i> Загрузите ваши видео
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Первое видео станет основным (со звуком), остальные — фоновыми</p>
+        </div>
+
+        <label id="drop-zone" class="border-2 border-dashed border-white/15 hover:border-violet-500/70 active:border-violet-500 bg-[#0B0E16] rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+          <div class="w-12 h-12 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mb-3">
+            <i data-lucide="folder-plus" class="w-6 h-6 text-violet-400"></i>
+          </div>
+          <p class="text-sm font-semibold">Нажмите или перетащите 2+ видеофайла</p>
+          <p class="text-xs text-slate-400 mt-1">Поддерживаются MP4, MOV, WebM с телефона или ПК</p>
+          <input id="file-input-auto" type="file" accept="video/*" multiple class="hidden" />
+        </label>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Основное видео -->
+          <div class="bg-[#0B0E16] border border-violet-500/30 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+                <i data-lucide="mic" class="w-3.5 h-3.5"></i> Основное видео (Звук)
+              </span>
+              <label class="text-xs bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 px-2.5 py-1 rounded-lg cursor-pointer transition">
+                Выбрать файл
+                <input id="file-input-main" type="file" accept="video/*" class="hidden" />
+              </label>
+            </div>
+            <div id="main-video-box" class="text-xs text-slate-500 py-3 text-center">
+              Не выбрано (подкаст, фильм, интервью)
+            </div>
+          </div>
+
+          <!-- Дополнительные видео -->
+          <div class="bg-[#0B0E16] border border-cyan-500/30 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Фоновые видео (Без звука)
+              </span>
+              <label class="text-xs bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 px-2.5 py-1 rounded-lg cursor-pointer transition">
+                + Добавить ещё
+                <input id="file-input-bg" type="file" accept="video/*" multiple class="hidden" />
+              </label>
+            </div>
+            <div id="bg-videos-box" class="text-xs text-slate-500 py-3 text-center space-y-1.5 max-h-32 overflow-y-auto">
+              Геймплей GTA / Minecraft (будут чередоваться в клипах)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Блок: Прикрепить пример "Как делать" -->
+      <section class="glass border border-amber-500/25 rounded-2xl p-5 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base flex items-center gap-2 text-amber-300">
+              <i data-lucide="eye" class="w-5 h-5 text-amber-400"></i> Пример «Как надо сделать» (Референс)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Загрузите готовый ролик-образец или опишите словами, какой стиль нарезки нужен</p>
+          </div>
+          <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">По желанию</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <div class="bg-[#0B0E16] border border-white/10 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-300">Видео-пример (образец):</span>
+              <label class="text-xs text-amber-300 hover:underline cursor-pointer">
+                Прикрепить видео
+                <input id="file-input-ref" type="file" accept="video/*" class="hidden" />
+              </label>
+            </div>
+            <div id="ref-video-box" class="text-xs text-slate-500 py-2 text-center">
+              Пример не прикреплён (будет показан рядом с превью)
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-slate-300">Описание задачи для ИИ (как в примере):</label>
+            <textarea id="ref-prompt-input" rows="3" placeholder="Например: Сделай динамичную нарезку как в примере, выбирай только самые смешные и напряжённые моменты, придумывай интригующие названия..." class="w-full bg-[#0B0E16] border border-white/15 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <button onclick="switchTab('step2')" type="button" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-violet-600/25 transition">
+        <span>Далее: Настроить кадр, звук и длительность</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- ==================== ШАГ 2: МАКЕТ, ПОДГОНКА КАДРА, ЗВУК И ИИ ==================== -->
+    <div id="view-step2" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Пропорции и расположение -->
+        <section class="glass border border-white/10 rounded-2xl p-5 space-y-4">
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="layout-template" class="w-5 h-5 text-fuchsia-400"></i> Пропорции и расположение
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Итоговый формат</label>
+              <select id="canvas-format" class="w-full bg-[#0B0E16] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm">
+                <option value="9:16" selected>9:16 Shorts/Reels (720×1280)</option>
+                <option value="9:16-hd">9:16 Full HD (1080×1920)</option>
+                <option value="4:5">4:5 Лента (1080×1350)</option>
+                <option value="1:1">1:1 Квадрат (1080×1080)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Основное видео</label>
+              <select id="main-ratio" class="w-full bg-[#0B0E16] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm">
+                <option value="16:9" selected>16:9 (Широкое)</option>
+                <option value="1:1">1:1 (Квадрат)</option>
+                <option value="4:5">4:5 (Пост)</option>
+                <option value="9:16">9:16 (Вертикальное)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Фоновое видео</label>
+              <select id="bg-ratio" class="w-full bg-[#0B0E16] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm">
+                <option value="9:16" selected>9:16 (Вертикальное)</option>
+                <option value="1:1">1:1 (Квадрат)</option>
+                <option value="16:9">16:9 (Широкое)</option>
+                <option value="4:5">4:5 (Пост)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-[#0B0E16] p-3 rounded-xl border border-white/10">
+            <span class="text-xs sm:text-sm text-slate-300">Где находится Основное видео:</span>
+            <div class="flex bg-[#161B28] p-1 rounded-xl">
+              <button id="pos-top" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white transition">Сверху</button>
+              <button id="pos-bottom" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Снизу</button>
+            </div>
+          </div>
+
+          <!-- Ручная подгонка кадра (Сдвиг и Зум) -->
+          <div class="bg-[#0B0E16] border border-white/10 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="move" class="w-3.5 h-3.5 text-violet-400"></i> Подгонка кадра (Сдвиг и Зум)
+              </span>
+              <button onclick="resetCropControls()" type="button" class="text-[11px] text-slate-400 hover:text-white underline">Сбросить</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <!-- Настройка Основного слоя -->
+              <div class="bg-[#131722] p-2.5 rounded-lg space-y-2 border border-violet-500/20">
+                <p class="font-semibold text-violet-300 text-[11px]">Основное видео</p>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Сдвиг X (влево/вправо)</span><span id="main-x-val">50%</span></div>
+                  <input id="main-x" type="range" min="0" max="100" value="50" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Сдвиг Y (вверх/вниз)</span><span id="main-y-val">50%</span></div>
+                  <input id="main-y" type="range" min="0" max="100" value="50" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Приближение (Зум)</span><span id="main-zoom-val">1.0x</span></div>
+                  <input id="main-zoom" type="range" min="100" max="200" value="100" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- Настройка Фонового слоя -->
+              <div class="bg-[#131722] p-2.5 rounded-lg space-y-2 border border-cyan-500/20">
+                <p class="font-semibold text-cyan-300 text-[11px]">Фоновое видео</p>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Сдвиг X (влево/вправо)</span><span id="bg-x-val">50%</span></div>
+                  <input id="bg-x" type="range" min="0" max="100" value="50" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Сдвиг Y (вверх/вниз)</span><span id="bg-y-val">50%</span></div>
+                  <input id="bg-y" type="range" min="0" max="100" value="50" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>Приближение (Зум)</span><span id="bg-zoom-val">1.0x</span></div>
+                  <input id="bg-zoom" type="range" min="100" max="200" value="100" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Звук и фоновая музыка -->
+        <section class="glass border border-white/10 rounded-2xl p-5 space-y-3.5">
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="volume-2" class="w-5 h-5 text-emerald-400"></i> Громкость и фоновая музыка
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Громкость основного видео -->
+            <div class="bg-[#0B0E16] border border-white/10 rounded-xl p-3 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">Громкость основного видео</span>
+                <span id="main-vol-val" class="text-violet-400 font-bold">100%</span>
+              </div>
+              <input id="main-vol" type="range" min="0" max="200" value="100" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+              <p class="text-[10px] text-slate-500">Можно усилить до 200%, если голос тихий</p>
+            </div>
+
+            <!-- Фоновая музыка -->
+            <div class="bg-[#0B0E16] border border-white/10 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300 font-medium">Фоновая музыка (MP3/WAV)</span>
+                <label class="text-[11px] text-emerald-400 hover:underline cursor-pointer">
+                  Загрузить трек
+                  <input id="file-input-music" type="file" accept="audio/*" class="hidden" />
+                </label>
+              </div>
+              <div id="music-file-box" class="text-[11px] text-slate-500 truncate">Трек не выбран (необязательно)</div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400"><span>Громкость музыки</span><span id="music-vol-val">20%</span></div>
+                <input id="music-vol" type="range" min="0" max="100" value="20" class="w-full h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Любая длительность и Google Gemini AI -->
+        <section class="glass border border-white/10 rounded-2xl p-5 space-y-4">
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i> Длительность клипов и Google Gemini AI
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="api-key-input" type="password" placeholder="Google Gemini API Key (необязательно)" class="sm:col-span-6 bg-[#0B0E16] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm" />
+            <select id="ai-model-select" class="sm:col-span-3 bg-[#0B0E16] border border-white/15 rounded-xl px-2.5 py-2.5 text-xs">
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+              <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+            </select>
+            <button id="connect-ai-btn" type="button" class="sm:col-span-3 bg-white/10 hover:bg-white/15 text-xs font-semibold rounded-xl px-3 py-2.5 transition">
+              Подключить
+            </button>
+          </div>
+
+          <div class="bg-[#0B0E16] border border-white/10 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-200">Длительность одного клипа (любая):</label>
+              <span class="text-[11px] text-emerald-400">Остаток в конце сохраняется</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-sec="15" type="button" class="dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400">15с</button>
+              <button data-sec="30" type="button" class="dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400">30с</button>
+              <button data-sec="45" type="button" class="dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300">45с</button>
+              <button data-sec="60" type="button" class="dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400">60с</button>
+              <button data-sec="0" type="button" class="dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400">Выбор ИИ</button>
+
+              <div class="flex items-center gap-1.5 ml-auto bg-[#131722] border border-white/15 rounded-lg px-2.5 py-1">
+                <span class="text-[11px] text-slate-400">Своё:</span>
+                <input id="custom-duration-input" type="number" min="3" max="600" value="45" class="w-14 bg-transparent text-sm font-bold text-white text-center focus:outline-none" />
+                <span class="text-[11px] text-slate-400">сек</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="analyze-btn" type="button" class="w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-semibold py-3 rounded-xl flex items-center justify-center gap-2 transition">
+            <i data-lucide="list-video" class="w-4 h-4 text-amber-400"></i> Рассчитать фрагменты нарезки
+          </button>
+
+          <div id="segments-box" class="hidden bg-[#0B0E16] border border-white/10 rounded-xl p-3 space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </section>
+      </div>
+
+      <!-- Правая колонка: Live Preview + Сравнение с примером -->
+      <div class="lg:col-span-5 space-y-5">
+        <section class="glass border border-white/10 rounded-2xl p-5 flex flex-col items-center sticky top-32">
+          <div class="w-full flex items-center justify-between mb-3">
+            <h2 class="font-bold text-sm">Предпросмотр макета</h2>
+            <span id="preview-res-label" class="text-xs text-slate-400">720×1280</span>
+          </div>
+
+          <div class="flex items-center justify-center gap-3 w-full">
+            <div class="flex flex-col items-center">
+              <div id="preview-canvas" class="relative bg-black rounded-2xl overflow-hidden border-2 border-violet-500/40 shadow-2xl flex flex-col" style="width: 200px; height: 355px;">
+                <div id="preview-top" style="height: 32%;" class="relative w-full overflow-hidden bg-slate-900 flex items-center justify-center border-b border-white/10">
+                  <span class="text-[11px] text-slate-500">Основное (16:9)</span>
+                </div>
+                <div id="preview-bottom" style="height: 68%;" class="relative w-full overflow-hidden bg-slate-950 flex items-center justify-center">
+                  <span class="text-[11px] text-slate-500">Фон (9:16)</span>
+                </div>
+              </div>
+              <span class="text-[11px] text-slate-400 mt-1.5">Ваш итоговый ролик</span>
+            </div>
+
+            <div id="ref-preview-wrapper" class="hidden flex-col items-center">
+              <div class="relative bg-black rounded-2xl overflow-hidden border-2 border-amber-500/40 shadow-2xl" style="width: 140px; height: 250px;">
+                <video id="ref-preview-player" muted loop playsinline controls class="w-full h-full object-cover"></video>
+              </div>
+              <span class="text-[11px] text-amber-400 mt-1.5">Ваш пример</span>
+            </div>
+          </div>
+
+          <button id="render-btn" type="button" class="mt-5 w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 disabled:opacity-40 text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition">
+            <i data-lucide="play" class="w-5 h-5"></i>
+            <span id="render-btn-text">Нарезать и собрать клипы</span>
+          </button>
+
+          <div id="progress-wrapper" class="hidden w-full mt-3 space-y-1">
+            <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+              <div id="progress-bar-fill" class="bg-emerald-500 h-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <p id="status-log" class="text-xs text-slate-400 mt-2.5 text-center"></p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== ШАГ 3: ГОТОВЫЕ КЛИПЫ И СКАЧИВАНИЕ ==================== -->
+    <div id="view-step3" class="hidden space-y-5">
+      <section class="glass border border-white/10 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="results-title" class="font-bold text-base">Готовые видеоклипы</h2>
+            <p class="text-xs text-slate-400">Выберите удобный способ сохранения на Телефон или ПК</p>
+          </div>
+
+          <button id="download-zip-btn" type="button" class="bg-violet-600 hover:bg-violet-500 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-violet-600/20 transition">
+            <i data-lucide="archive" class="w-4 h-4"></i> Скачать всё архивом (ZIP для ПК)
+          </button>
+        </div>
+
+        <div id="results-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="col-span-full text-center py-12 text-slate-500 text-sm">
+            Пока нет готовых роликов. Перейдите на Шаг 2 и нажмите «Нарезать и собрать клипы».
+          </div>
+        </div>
+      </section>
+    </div>
 
   </main>
 
@@ -210,10 +410,20 @@
     const state = {
       mainVideo: null,
       bgVideos: [],
+      refVideo: null,
+      bgMusic: null,
       canvasFormat: '9:16',
       mainRatio: '16:9',
       bgRatio: '9:16',
       mainPosition: 'top',
+      mainX: 50,
+      mainY: 50,
+      mainZoom: 100,
+      bgX: 50,
+      bgY: 50,
+      bgZoom: 100,
+      mainVolume: 100,
+      musicVolume: 20,
       apiKey: localStorage.getItem('gemini_api_key') || '',
       aiModel: 'gemini-2.5-flash',
       clipDuration: 45,
@@ -231,10 +441,10 @@
     };
 
     const CANVAS_FORMATS = {
-      '9:16': { width: 720, height: 1280, previewH: 373 },
-      '9:16-hd': { width: 1080, height: 1920, previewH: 373 },
-      '4:5': { width: 1080, height: 1350, previewH: 262 },
-      '1:1': { width: 1080, height: 1080, previewH: 210 },
+      '9:16': { width: 720, height: 1280, previewH: 355 },
+      '9:16-hd': { width: 1080, height: 1920, previewH: 355 },
+      '4:5': { width: 1080, height: 1350, previewH: 250 },
+      '1:1': { width: 1080, height: 1080, previewH: 200 },
     };
 
     const { FFmpeg } = FFmpegWASM;
@@ -243,6 +453,23 @@
 
     const apiKeyInput = document.getElementById('api-key-input');
     if (state.apiKey) apiKeyInput.value = state.apiKey;
+
+    window.switchTab = (tabName) => {
+      ['step1', 'step2', 'step3'].forEach((step) => {
+        const view = document.getElementById(`view-${step}`);
+        const btn = document.getElementById(`tab-${step}`);
+        if (step === tabName) {
+          view.classList.remove('hidden');
+          if (step === 'step2') view.classList.add('grid');
+          btn.className = 'tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold bg-violet-600 text-white shadow-md shadow-violet-600/20 transition';
+        } else {
+          view.classList.add('hidden');
+          view.classList.remove('grid');
+          btn.className = 'tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     function setStatus(msg) {
       document.getElementById('status-log').textContent = msg;
@@ -255,7 +482,8 @@
         ffmpeg.on('progress', ({ progress }) => {
           if (state.isRendering) {
             const pct = Math.min(100, Math.round(progress * 100));
-            document.getElementById('render-btn-text').textContent = `Рендеринг... ${pct}%`;
+            document.getElementById('render-btn-text').textContent = `Обработка... ${pct}%`;
+            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
           }
         });
         await ffmpeg.load({
@@ -263,11 +491,11 @@
           wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
         });
         state.ffmpegLoaded = true;
-        badge.className = 'px-2.5 py-1 rounded-full border text-[11px] border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
-        badge.textContent = '● FFmpeg готов';
+        badge.className = 'px-3 py-1.5 rounded-full border text-[11px] font-medium border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
+        badge.textContent = '● Движок готов';
       } catch (err) {
         console.error(err);
-        badge.className = 'px-2.5 py-1 rounded-full border text-[11px] border-rose-500/30 bg-rose-500/10 text-rose-400';
+        badge.className = 'px-3 py-1.5 rounded-full border text-[11px] font-medium border-rose-500/30 bg-rose-500/10 text-rose-400';
         badge.textContent = '✕ Нужен vercel.json';
       }
     })();
@@ -296,17 +524,64 @@
       topEl.style.height = `${topPct}%`;
       botEl.style.height = `${100 - topPct}%`;
 
-      const topVideo = state.mainPosition === 'top' ? state.mainVideo : state.bgVideos[0];
-      const botVideo = state.mainPosition === 'bottom' ? state.mainVideo : state.bgVideos[0];
+      const isMainTop = state.mainPosition === 'top';
+      const topVideo = isMainTop ? state.mainVideo : state.bgVideos[0];
+      const botVideo = !isMainTop ? state.mainVideo : state.bgVideos[0];
+
+      const topX = isMainTop ? state.mainX : state.bgX;
+      const topY = isMainTop ? state.mainY : state.bgY;
+      const topScale = (isMainTop ? state.mainZoom : state.bgZoom) / 100;
+
+      const botX = !isMainTop ? state.mainX : state.bgX;
+      const botY = !isMainTop ? state.mainY : state.bgY;
+      const botScale = (!isMainTop ? state.mainZoom : state.bgZoom) / 100;
 
       topEl.innerHTML = topVideo
-        ? `<video src="${topVideo.url}" muted autoplay loop playsinline class="w-full h-full object-cover"></video>`
-        : `<span class="text-[11px] text-slate-500">${state.mainPosition === 'top' ? 'Основное (' + state.mainRatio + ')' : 'Доп. (' + state.bgRatio + ')'}</span>`;
+        ? `<video src="${topVideo.url}" muted autoplay loop playsinline style="object-position: ${topX}% ${topY}%; transform: scale(${topScale});" class="w-full h-full object-cover transition-transform duration-75"></video>`
+        : `<span class="text-[11px] text-slate-500">${isMainTop ? 'Основное (' + state.mainRatio + ')' : 'Фон (' + state.bgRatio + ')'}</span>`;
 
       botEl.innerHTML = botVideo
-        ? `<video src="${botVideo.url}" muted autoplay loop playsinline class="w-full h-full object-cover"></video>`
-        : `<span class="text-[11px] text-slate-500">${state.mainPosition === 'bottom' ? 'Основное (' + state.mainRatio + ')' : 'Доп. (' + state.bgRatio + ')'}</span>`;
+        ? `<video src="${botVideo.url}" muted autoplay loop playsinline style="object-position: ${botX}% ${botY}%; transform: scale(${botScale});" class="w-full h-full object-cover transition-transform duration-75"></video>`
+        : `<span class="text-[11px] text-slate-500">${!isMainTop ? 'Основное (' + state.mainRatio + ')' : 'Фон (' + state.bgRatio + ')'}</span>`;
     }
+
+    function bindRangeControls() {
+      const bind = (id, stateKey, labelId, suffix) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          state[stateKey] = Number(el.value);
+          document.getElementById(labelId).textContent =
+            stateKey.includes('Zoom') ? (state[stateKey] / 100).toFixed(1) + 'x' : state[stateKey] + suffix;
+          updatePreview();
+        });
+      };
+      bind('main-x', 'mainX', 'main-x-val', '%');
+      bind('main-y', 'mainY', 'main-y-val', '%');
+      bind('main-zoom', 'mainZoom', 'main-zoom-val', 'x');
+      bind('bg-x', 'bgX', 'bg-x-val', '%');
+      bind('bg-y', 'bgY', 'bg-y-val', '%');
+      bind('bg-zoom', 'bgZoom', 'bg-zoom-val', 'x');
+
+      document.getElementById('main-vol').addEventListener('input', (e) => {
+        state.mainVolume = Number(e.target.value);
+        document.getElementById('main-vol-val').textContent = state.mainVolume + '%';
+      });
+      document.getElementById('music-vol').addEventListener('input', (e) => {
+        state.musicVolume = Number(e.target.value);
+        document.getElementById('music-vol-val').textContent = state.musicVolume + '%';
+      });
+    }
+    bindRangeControls();
+
+    window.resetCropControls = () => {
+      state.mainX = 50; state.mainY = 50; state.mainZoom = 100;
+      state.bgX = 50; state.bgY = 50; state.bgZoom = 100;
+      ['main-x', 'main-y', 'bg-x', 'bg-y'].forEach((id) => document.getElementById(id).value = 50);
+      ['main-zoom', 'bg-zoom'].forEach((id) => document.getElementById(id).value = 100);
+      ['main-x-val', 'main-y-val', 'bg-x-val', 'bg-y-val'].forEach((id) => document.getElementById(id).textContent = '50%');
+      ['main-zoom-val', 'bg-zoom-val'].forEach((id) => document.getElementById(id).textContent = '1.0x');
+      updatePreview();
+    };
 
     function getVideoDuration(file) {
       return new Promise((resolve) => {
@@ -321,12 +596,12 @@
       const mainBox = document.getElementById('main-video-box');
       if (state.mainVideo) {
         mainBox.innerHTML = `
-          <div class="flex items-center justify-between bg-white/5 p-2 rounded-lg text-left">
+          <div class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl text-left">
             <div class="truncate pr-2">
-              <p class="text-xs font-medium text-slate-100 truncate">${state.mainVideo.name}</p>
-              <p class="text-[11px] text-slate-400">${Math.round(state.mainVideo.duration)} сек</p>
+              <p class="text-xs font-semibold text-slate-100 truncate">${state.mainVideo.name}</p>
+              <p class="text-[11px] text-slate-400">Длительность: ${Math.round(state.mainVideo.duration)} сек</p>
             </div>
-            <button onclick="removeMainVideo()" class="text-rose-400 text-xs px-2">✕</button>
+            <button onclick="removeMainVideo()" class="text-rose-400 hover:text-rose-300 text-xs px-2 py-1">✕</button>
           </div>`;
       } else {
         mainBox.innerHTML = 'Не выбрано (подкаст, фильм, интервью)';
@@ -335,26 +610,49 @@
       const bgBox = document.getElementById('bg-videos-box');
       if (state.bgVideos.length > 0) {
         bgBox.innerHTML = state.bgVideos.map((v, i) => `
-          <div class="flex items-center justify-between bg-white/5 px-2.5 py-1.5 rounded-lg text-xs text-slate-200">
+          <div class="flex items-center justify-between bg-white/5 px-2.5 py-2 rounded-xl text-xs text-slate-200">
             <span class="truncate">#${i + 1} ${v.name} (${Math.round(v.duration)}с)</span>
             <button onclick="removeBgVideo(${i})" class="text-rose-400 ml-2">✕</button>
           </div>
         `).join('');
       } else {
-        bgBox.innerHTML = 'Геймплей GTA / Minecraft (будут чередоваться)';
+        bgBox.innerHTML = 'Геймплей GTA / Minecraft (будут чередоваться в клипах)';
       }
+
+      const refBox = document.getElementById('ref-video-box');
+      const refWrapper = document.getElementById('ref-preview-wrapper');
+      const refPlayer = document.getElementById('ref-preview-player');
+      if (state.refVideo) {
+        refBox.innerHTML = `
+          <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-2.5 py-2 rounded-xl text-xs text-amber-200">
+            <span class="truncate">${state.refVideo.name}</span>
+            <button onclick="removeRefVideo()" class="text-rose-400 ml-2">✕</button>
+          </div>`;
+        refWrapper.classList.remove('hidden');
+        refWrapper.classList.add('flex');
+        refPlayer.src = state.refVideo.url;
+      } else {
+        refBox.innerHTML = 'Пример не прикреплён (будет показан рядом с превью)';
+        refWrapper.classList.add('hidden');
+        refWrapper.classList.remove('flex');
+        refPlayer.src = '';
+      }
+
       updatePreview();
     }
 
     window.removeMainVideo = () => { state.mainVideo = null; renderFileLists(); };
     window.removeBgVideo = (idx) => { state.bgVideos.splice(idx, 1); renderFileLists(); };
+    window.removeRefVideo = () => { state.refVideo = null; renderFileLists(); };
 
     async function handleFiles(fileList, role = 'auto') {
       const files = Array.from(fileList).filter((f) => f.type.startsWith('video/'));
       for (const file of files) {
         const duration = await getVideoDuration(file);
         const item = { file, name: file.name, url: URL.createObjectURL(file), duration };
-        if (role === 'main' || (!state.mainVideo && role === 'auto')) {
+        if (role === 'ref') {
+          state.refVideo = item;
+        } else if (role === 'main' || (!state.mainVideo && role === 'auto')) {
           state.mainVideo = item;
         } else {
           state.bgVideos.push(item);
@@ -366,6 +664,31 @@
     document.getElementById('file-input-auto').addEventListener('change', (e) => handleFiles(e.target.files, 'auto'));
     document.getElementById('file-input-main').addEventListener('change', (e) => handleFiles(e.target.files, 'main'));
     document.getElementById('file-input-bg').addEventListener('change', (e) => handleFiles(e.target.files, 'bg'));
+    document.getElementById('file-input-ref').addEventListener('change', (e) => handleFiles(e.target.files, 'ref'));
+
+    document.getElementById('file-input-music').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.bgMusic = file;
+      document.getElementById('music-file-box').innerHTML = `
+        <div class="flex items-center justify-between text-emerald-300">
+          <span class="truncate">♪ ${file.name}</span>
+          <button onclick="removeBgMusic()" class="text-rose-400 ml-2">✕</button>
+        </div>`;
+    });
+    window.removeBgMusic = () => {
+      state.bgMusic = null;
+      document.getElementById('music-file-box').textContent = 'Трек не выбран (необязательно)';
+    };
+
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-violet-500'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-violet-500'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-violet-500');
+      handleFiles(e.dataTransfer.files, 'auto');
+    });
 
     document.getElementById('canvas-format').addEventListener('change', (e) => { state.canvasFormat = e.target.value; updatePreview(); });
     document.getElementById('main-ratio').addEventListener('change', (e) => { state.mainRatio = e.target.value; updatePreview(); });
@@ -373,25 +696,36 @@
 
     document.getElementById('pos-top').addEventListener('click', () => {
       state.mainPosition = 'top';
-      document.getElementById('pos-top').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white';
-      document.getElementById('pos-bottom').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400';
+      document.getElementById('pos-top').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white transition';
+      document.getElementById('pos-bottom').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
       updatePreview();
     });
 
     document.getElementById('pos-bottom').addEventListener('click', () => {
       state.mainPosition = 'bottom';
-      document.getElementById('pos-bottom').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white';
-      document.getElementById('pos-top').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400';
+      document.getElementById('pos-bottom').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white transition';
+      document.getElementById('pos-top').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
       updatePreview();
     });
 
+    const customDurInput = document.getElementById('custom-duration-input');
     document.querySelectorAll('.dur-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.clipDuration = Number(btn.dataset.sec);
+        const val = Number(btn.dataset.sec);
+        state.clipDuration = val;
+        if (val > 0) customDurInput.value = val;
         document.querySelectorAll('.dur-btn').forEach((b) => {
-          b.className = 'dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400';
+          b.className = 'dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400';
         });
-        btn.className = 'dur-btn py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300';
+        btn.className = 'dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300';
+      });
+    });
+
+    customDurInput.addEventListener('input', (e) => {
+      const val = Math.max(1, Number(e.target.value) || 30);
+      state.clipDuration = val;
+      document.querySelectorAll('.dur-btn').forEach((b) => {
+        b.className = 'dur-btn px-3 py-2 rounded-lg text-xs font-medium border bg-[#131722] border-white/10 text-slate-400';
       });
     });
 
@@ -402,20 +736,28 @@
       state.aiModel = document.getElementById('ai-model-select').value;
       localStorage.setItem('gemini_api_key', key);
       document.getElementById('connect-ai-btn').textContent = '✓ Подключено';
-      setStatus(`Подключено к ${state.aiModel}`);
+      setStatus(`Подключено к модели ${state.aiModel}`);
     });
 
     document.getElementById('analyze-btn').addEventListener('click', async () => {
-      if (!state.mainVideo) return alert('Сначала выберите Основное видео!');
+      if (!state.mainVideo) return alert('Сначала загрузите Основное видео на Шаге 1!');
       const totalSec = Math.floor(state.mainVideo.duration);
       const targetLen = state.clipDuration > 0 ? state.clipDuration : 45;
-      setStatus('Анализ видео и подбор сегментов...');
+      const refNotes = document.getElementById('ref-prompt-input').value.trim();
+      const refFileName = state.refVideo ? state.refVideo.name : '';
+
+      setStatus('Подбор таймкодов и фрагментов...');
 
       let parsedSegments = null;
       if (state.apiKey) {
         try {
           const model = document.getElementById('ai-model-select').value;
-          const prompt = `Разбей видео "${state.mainVideo.name}" длительностью ${totalSec} сек на последовательные сегменты по ~${targetLen} сек. Если в конце остаётся короткий остаток (меньше ${targetLen} сек), обязательно сохрани его как финальный клип до ${totalSec} сек. Верни ТОЛЬКО JSON-массив: [{"title":"Момент","start":0,"end":45}]`;
+          const prompt = `Ты режиссёр монтажа Shorts/Reels. Разбей видео "${state.mainVideo.name}" длительностью ${totalSec} сек на последовательные сегменты по ~${targetLen} сек.
+${refNotes ? `Пожелания пользователя по примеру: "${refNotes}".` : ''}
+${refFileName ? `Пользователь приложил видео-пример: "${refFileName}".` : ''}
+ВАЖНОЕ ПРАВИЛО: Если в конце остаётся фрагмент короче ${targetLen} сек, ОБЯЗАТЕЛЬНО сохрани его как финальный клип до ${totalSec} сек, не обрезай его!
+Верни ТОЛЬКО JSON-массив: [{"title":"Цепляющее название","start":0,"end":${Math.min(totalSec, targetLen)}}]`;
+
           const res = await fetch(`https://googleapis.com{model}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -426,10 +768,14 @@
           const arr = JSON.parse(rawText.replace(/```json|```/g, '').trim());
           if (Array.isArray(arr) && arr.length > 0) {
             const last = arr[arr.length - 1];
-            if (last.end < totalSec - 1) arr.push({ title: 'Финальный остаток', start: last.end, end: totalSec });
+            if (last.end < totalSec - 1) {
+              arr.push({ title: 'Финальный фрагмент (остаток)', start: last.end, end: totalSec });
+            }
             parsedSegments = arr;
           }
-        } catch (e) { console.warn(e); }
+        } catch (e) {
+          console.warn(e);
+        }
       }
 
       if (!parsedSegments) {
@@ -439,7 +785,7 @@
           const rem = totalSec - cursor;
           const end = rem <= targetLen ? totalSec : cursor + targetLen;
           parsedSegments.push({
-            title: rem < targetLen ? `Клип #${idx} (Остаток ${rem}с)` : `Момент #${idx}`,
+            title: rem < targetLen ? `Клип #${idx} (Остаток ${rem}с)` : `Фрагмент #${idx}`,
             start: cursor,
             end,
           });
@@ -451,37 +797,79 @@
       state.segments = parsedSegments;
       const box = document.getElementById('segments-box');
       box.classList.remove('hidden');
-      box.innerHTML = state.segments.map((s, i) => `
-        <div class="flex items-center justify-between text-xs bg-white/5 px-2.5 py-1.5 rounded-lg">
-          <span class="text-slate-200 truncate pr-2">${i + 1}. ${s.title}</span>
-          <span class="text-violet-400 font-mono shrink-0">${s.start}с–${s.end}с</span>
-        </div>
-      `).join('');
-      setStatus(`Найдено фрагментов: ${state.segments.length}`);
+      box.innerHTML = `<p class="text-[11px] text-slate-400 mb-1">Будет создано роликов: ${state.segments.length}</p>` +
+        state.segments.map((s, i) => `
+          <div class="flex items-center justify-between text-xs bg-white/5 px-3 py-2 rounded-lg">
+            <span class="text-slate-200 truncate pr-2">${i + 1}. ${s.title}</span>
+            <span class="text-violet-400 font-mono shrink-0">${s.start}с — ${s.end}с (${s.end - s.start}с)</span>
+          </div>
+        `).join('');
+      setStatus(`План нарезки готов (${state.segments.length} клипов). Нажмите «Нарезать и собрать клипы».`);
     });
 
+    window.saveClipForMobile = async (index) => {
+      const clip = state.renderedClips[index];
+      if (!clip) return;
+      const file = new File([clip.blob], clip.filename, { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: clip.title });
+          return;
+        } catch (err) {
+          console.log('Отмена или переход на прямое скачивание:', err);
+        }
+      }
+      window.saveClipForPC(index);
+    };
+
+    window.saveClipForPC = (index) => {
+      const clip = state.renderedClips[index];
+      if (!clip) return;
+      const a = document.createElement('a');
+      a.href = clip.url;
+      a.download = clip.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    function buildCropFilter(inputIdx, targetW, targetH, xPct, yPct, zoomPct, label) {
+      const z = (zoomPct / 100).toFixed(2);
+      const xRatio = (xPct / 100).toFixed(2);
+      const yRatio = (yPct / 100).toFixed(2);
+      return `[${inputIdx}:v]scale='trunc(max(${targetW}*${z},iw*max(${targetW}/iw,${targetH}/ih)*${z})/2)*2':'trunc(max(${targetH}*${z},ih*max(${targetW}/iw,${targetH}/ih)*${z})/2)*2',crop=${targetW}:${targetH}:(iw-${targetW})*${xRatio}:(ih-${targetH})*${yRatio}[${label}]`;
+    }
+
     document.getElementById('render-btn').addEventListener('click', async () => {
-      if (!state.ffmpegLoaded) return alert('FFmpeg не готов. Убедитесь, что сайт запущен на Vercel с файлом vercel.json.');
-      if (!state.mainVideo || state.bgVideos.length === 0) return alert('Загрузите Основное и Дополнительное видео!');
-      if (state.segments.length === 0) return alert('Нажмите «Найти моменты и разбить»!');
+      if (!state.ffmpegLoaded) return alert('Движок видео ещё загружается или не добавлен vercel.json.');
+      if (!state.mainVideo || state.bgVideos.length === 0) return alert('Загрузите Основное и хотя бы одно Фоновое видео на Шаге 1!');
+      if (state.segments.length === 0) {
+        document.getElementById('analyze-btn').click();
+        await new Promise((r) => setTimeout(r, 400));
+      }
 
       state.isRendering = true;
       state.renderedClips = [];
       const renderBtn = document.getElementById('render-btn');
       renderBtn.disabled = true;
+      document.getElementById('progress-wrapper').classList.remove('hidden');
 
       const dims = getLayoutDimensions();
-      const resultsSection = document.getElementById('results-section');
       const resultsList = document.getElementById('results-list');
-      resultsSection.classList.remove('hidden');
       resultsList.innerHTML = '';
 
       try {
-        setStatus('Подготовка файлов в памяти телефона...');
+        setStatus('Загрузка исходных файлов в память...');
         await ffmpeg.writeFile('main.mp4', await fetchFile(state.mainVideo.file));
         for (let i = 0; i < state.bgVideos.length; i++) {
           await ffmpeg.writeFile(`bg_${i}.mp4`, await fetchFile(state.bgVideos[i].file));
         }
+        if (state.bgMusic) {
+          await ffmpeg.writeFile('music.mp3', await fetchFile(state.bgMusic));
+        }
+
+        const mVol = (state.mainVolume / 100).toFixed(2);
+        const bgVol = (state.musicVolume / 100).toFixed(2);
 
         for (let i = 0; i < state.segments.length; i++) {
           const seg = state.segments[i];
@@ -490,14 +878,16 @@
           const bgItem = state.bgVideos[bgIdx];
           const bgStart = (i * 10) % Math.max(1, Math.floor(bgItem.duration - segDur) || 1);
 
-          setStatus(`Создание клипа ${i + 1} из ${state.segments.length} (${segDur} сек)...`);
+          setStatus(`Рендеринг клипа ${i + 1} из ${state.segments.length}: «${seg.title}» (${segDur} сек)...`);
           const outName = `clip_${i + 1}.mp4`;
 
-          const filterComplex = state.mainPosition === 'top'
-            ? `[0:v]scale=${dims.width}:${dims.mainH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.mainH}[top];[1:v]scale=${dims.width}:${dims.bgH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.bgH}[bottom];[top][bottom]vstack=inputs=2[v]`
-            : `[1:v]scale=${dims.width}:${dims.bgH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.bgH}[top];[0:v]scale=${dims.width}:${dims.mainH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.mainH}[bottom];[top][bottom]vstack=inputs=2[v]`;
+          const mainCrop = buildCropFilter(0, dims.width, dims.mainH, state.mainX, state.mainY, state.mainZoom, 'main_v');
+          const bgCrop = buildCropFilter(1, dims.width, dims.bgH, state.bgX, state.bgY, state.bgZoom, 'bg_v');
+          const stackPart = state.mainPosition === 'top'
+            ? `[main_v][bg_v]vstack=inputs=2[v]`
+            : `[bg_v][main_v]vstack=inputs=2[v]`;
 
-          await ffmpeg.exec([
+          const args = [
             '-ss', String(seg.start),
             '-t', String(segDur),
             '-i', 'main.mp4',
@@ -505,61 +895,49 @@
             '-ss', String(bgStart),
             '-t', String(segDur),
             '-i', `bg_${bgIdx}.mp4`,
-            '-filter_complex', filterComplex,
-            '-map', '[v]',
-            '-map', '0:a?',
+          ];
+
+          if (state.bgMusic) {
+            args.push('-stream_loop', '-1', '-t', String(segDur), '-i', 'music.mp3');
+            const audioFilter = `[0:a]volume=${mVol}[a0];[2:a]volume=${bgVol}[a2];[a0][a2]amix=inputs=2:duration=first:dropout_transition=2[a]`;
+            args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
+            args.push('-map', '[v]', '-map', '[a]');
+          } else {
+            const audioFilter = `[0:a]volume=${mVol}[a]`;
+            args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
+            args.push('-map', '[v]', '-map', '[a]?');
+          }
+
+          args.push(
             '-c:v', 'libx264',
             '-preset', 'ultrafast',
-            '-crf', '27',
+            '-crf', '26',
             '-c:a', 'aac',
             '-b:a', '128k',
             '-shortest',
-            outName,
-          ]);
+            outName
+          );
+
+          await ffmpeg.exec(args);
 
           const data = await ffmpeg.readFile(outName);
           const blob = new Blob([data.buffer], { type: 'video/mp4' });
           const url = URL.createObjectURL(blob);
-          const filename = `short_${i + 1}_${segDur}s.mp4`;
+          const filename = `clip_${i + 1}_${segDur}s.mp4`;
 
-          state.renderedClips.push({ filename, blob, url });
-          document.getElementById('results-title').textContent = `Готовые ролики (${state.renderedClips.length})`;
+          const clipIndex = state.renderedClips.length;
+          state.renderedClips.push({ title: seg.title, filename, blob, url, duration: segDur });
+
+          const badge = document.getElementById('clips-counter-badge');
+          badge.classList.remove('hidden');
+          badge.textContent = state.renderedClips.length;
+          document.getElementById('results-title').textContent = `Готовые видеоклипы (${state.renderedClips.length})`;
 
           const card = document.createElement('div');
-          card.className = 'bg-[#0D1018] border border-white/10 rounded-xl p-3 space-y-2';
+          card.className = 'bg-[#0B0E16] border border-white/10 rounded-2xl p-3.5 space-y-3';
           card.innerHTML = `
             <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium">${seg.title}</p>
-                <p class="text-[11px] text-slate-400">${segDur} сек</p>
-              </div>
-              <a href="${url}" download="${filename}" class="bg-white/10 px-3 py-1.5 rounded-lg text-xs font-medium">Скачать</a>
-            </div>
-            <video src="${url}" controls playsinline class="w-full rounded-lg max-h-56 bg-black"></video>
-          `;
-          resultsList.appendChild(card);
-        }
-        setStatus('Все клипы готовы!');
-      } catch (err) {
-        console.error(err);
-        setStatus('Ошибка рендеринга. Попробуйте ролики меньшего размера.');
-      } finally {
-        state.isRendering = false;
-        renderBtn.disabled = false;
-        document.getElementById('render-btn-text').textContent = 'Сгенерировать все клипы';
-      }
-    });
-
-    document.getElementById('download-zip-btn').addEventListener('click', async () => {
-      if (state.renderedClips.length === 0) return;
-      const zip = new JSZip();
-      state.renderedClips.forEach((c) => zip.file(c.filename, c.blob));
-      const content = await zip.generateAsync({ type: 'blob' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(content);
-      a.download = 'clipforge_shorts.zip';
-      a.click();
-    });
-  </script>
-</body>
-</html>
+              <div class="truncate pr-2">
+                <p class="text-sm font-semibold text-white truncate">${seg.title}</p>
+                <p class="text-xs text-slate-400">Длительность: ${segDur} сек • MP4</p>
+              
