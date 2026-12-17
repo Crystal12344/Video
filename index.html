@@ -59,7 +59,7 @@
           <h1 class="font-extrabold text-base sm:text-lg tracking-wider bg-gradient-to-r from-white via-purple-200 to-cyan-200 bg-clip-text text-transparent">
             COSMO CLIP AI
           </h1>
-          <p class="text-[11px] text-slate-400">Космический авто-монтаж видео</p>
+          <p class="text-[11px] text-slate-400">Пакетный авто-монтаж видео</p>
         </div>
       </div>
 
@@ -91,48 +91,55 @@
       <!-- Левая колонка: Все настройки -->
       <div class="lg:col-span-7 space-y-5">
 
-        <!-- Блок 1: Загрузка видео -->
+        <!-- Блок 1: Пакетная загрузка видео -->
         <section class="cosmo-card rounded-3xl p-5 space-y-4">
-          <h2 class="font-bold text-base flex items-center gap-2 text-purple-200">
-            <i data-lucide="rocket" class="w-5 h-5 text-purple-400"></i> Загрузка видеофайлов
-          </h2>
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base flex items-center gap-2 text-purple-200">
+              <i data-lucide="rocket" class="w-5 h-5 text-purple-400"></i> Загрузка нескольких видео
+            </h2>
+            <button onclick="clearAllVideos()" type="button" class="text-[11px] text-slate-400 hover:text-rose-400 underline">Очистить всё</button>
+          </div>
 
           <label id="drop-zone" class="border-2 border-dashed border-purple-500/35 hover:border-cyan-400/70 bg-[#070a16]/80 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition">
             <div class="w-11 h-11 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center mb-2.5">
-              <i data-lucide="folder-plus" class="w-5 h-5 text-cyan-300"></i>
+              <i data-lucide="layers" class="w-5 h-5 text-cyan-300"></i>
             </div>
-            <p class="text-sm font-semibold text-white">Выбрать 2 или более видео</p>
-            <p class="text-xs text-slate-400 mt-1">1-е видео — Основное (со звуком), остальные — Фон (без звука)</p>
+            <p class="text-sm font-semibold text-white">Выбрать сразу пачку видео (2, 5, 10+ файлов)</p>
+            <p class="text-xs text-slate-400 mt-1">1-е видео станет Основным, остальные — Фоновыми (роль можно переключить одним нажатием)</p>
             <input id="file-input-auto" type="file" accept="video/*" multiple class="hidden" />
           </label>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <!-- Основное видео -->
+            <!-- Основные видео (можно выбрать сразу несколько!) -->
             <div class="cosmo-input rounded-2xl p-3.5 space-y-2.5 border-purple-500/30">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
-                  <i data-lucide="mic" class="w-3.5 h-3.5"></i> Основное видео
+                  <i data-lucide="mic" class="w-3.5 h-3.5"></i> Основные видео (<span id="main-count">0</span>)
                 </span>
                 <label class="text-xs bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 px-2.5 py-1 rounded-lg cursor-pointer">
-                  Выбрать
-                  <input id="file-input-main" type="file" accept="video/*" class="hidden" />
+                  + Выбрать несколько
+                  <input id="file-input-main" type="file" accept="video/*" multiple class="hidden" />
                 </label>
               </div>
-              <div id="main-video-box" class="text-xs text-slate-500 py-2 text-center">Не выбрано</div>
+              <div id="main-video-box" class="text-xs text-slate-500 py-2 text-center space-y-1.5 max-h-36 overflow-y-auto">
+                Не выбрано (подкасты, фильмы)
+              </div>
             </div>
 
-            <!-- Фоновые видео -->
+            <!-- Фоновые видео (можно выбрать сразу несколько!) -->
             <div class="cosmo-input rounded-2xl p-3.5 space-y-2.5 border-cyan-500/30">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
-                  <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Фоновые видео
+                  <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Фоновые видео (<span id="bg-count">0</span>)
                 </span>
                 <label class="text-xs bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 px-2.5 py-1 rounded-lg cursor-pointer">
-                  + Добавить
+                  + Выбрать несколько
                   <input id="file-input-bg" type="file" accept="video/*" multiple class="hidden" />
                 </label>
               </div>
-              <div id="bg-videos-box" class="text-xs text-slate-500 py-2 text-center space-y-1.5 max-h-28 overflow-y-auto">Не выбрано</div>
+              <div id="bg-videos-box" class="text-xs text-slate-500 py-2 text-center space-y-1.5 max-h-36 overflow-y-auto">
+                Не выбрано (GTA, Minecraft и др.)
+              </div>
             </div>
           </div>
 
@@ -381,8 +388,8 @@
     lucide.createIcons();
 
     const state = {
-      mainVideo: null,
-      bgVideos: [],
+      mainVideos: [], // Массив основных видео (можно выбрать сразу несколько!)
+      bgVideos: [],   // Массив фоновых видео
       refVideo: null,
       bgMusic: null,
       canvasFormat: '9:16',
@@ -400,7 +407,6 @@
       apiKey: localStorage.getItem('gemini_api_key') || '',
       aiModel: 'gemini-2.5-flash',
       clipDuration: 45,
-      segments: [],
       renderedClips: [],
       ffmpegLoaded: false,
       isRendering: false,
@@ -427,7 +433,6 @@
     const apiKeyInput = document.getElementById('api-key-input');
     if (state.apiKey) apiKeyInput.value = state.apiKey;
 
-    // Переключение между 2 вкладками: "1. Сделать видео" и "2. Готовые видео"
     window.switchMainTab = (tab) => {
       const pageCreate = document.getElementById('page-create');
       const pageReady = document.getElementById('page-ready');
@@ -504,8 +509,11 @@
       botEl.style.height = `${100 - topPct}%`;
 
       const isMainTop = state.mainPosition === 'top';
-      const topVideo = isMainTop ? state.mainVideo : state.bgVideos[0];
-      const botVideo = !isMainTop ? state.mainVideo : state.bgVideos[0];
+      const firstMain = state.mainVideos[0];
+      const firstBg = state.bgVideos[0];
+
+      const topVideo = isMainTop ? firstMain : firstBg;
+      const botVideo = !isMainTop ? firstMain : firstBg;
 
       const topX = isMainTop ? state.mainX : state.bgX;
       const topY = isMainTop ? state.mainY : state.bgY;
@@ -572,30 +580,37 @@
     }
 
     function renderFileLists() {
+      document.getElementById('main-count').textContent = state.mainVideos.length;
+      document.getElementById('bg-count').textContent = state.bgVideos.length;
+
       const mainBox = document.getElementById('main-video-box');
-      if (state.mainVideo) {
-        mainBox.innerHTML = `
-          <div class="flex items-center justify-between bg-purple-500/15 border border-purple-400/20 p-2 rounded-xl text-left">
-            <div class="truncate pr-2">
-              <p class="text-xs font-semibold text-white truncate">${state.mainVideo.name}</p>
-              <p class="text-[10px] text-purple-200">${Math.round(state.mainVideo.duration)} сек</p>
+      if (state.mainVideos.length > 0) {
+        mainBox.innerHTML = state.mainVideos.map((v, i) => `
+          <div class="flex items-center justify-between bg-purple-500/15 border border-purple-400/20 px-2.5 py-1.5 rounded-xl text-xs text-purple-100">
+            <span class="truncate pr-1">#${i + 1} ${v.name} (${Math.round(v.duration)}с)</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveToBg(${i})" title="Перенести в фоновые" class="text-[10px] bg-white/10 hover:bg-cyan-500/30 px-1.5 py-0.5 rounded text-cyan-300">↓Фон</button>
+              <button onclick="removeMainVideo(${i})" class="text-rose-400 px-1">✕</button>
             </div>
-            <button onclick="removeMainVideo()" class="text-rose-400 text-xs px-1.5">✕</button>
-          </div>`;
+          </div>
+        `).join('');
       } else {
-        mainBox.innerHTML = 'Не выбрано';
+        mainBox.innerHTML = 'Не выбрано (подкасты, фильмы)';
       }
 
       const bgBox = document.getElementById('bg-videos-box');
       if (state.bgVideos.length > 0) {
         bgBox.innerHTML = state.bgVideos.map((v, i) => `
           <div class="flex items-center justify-between bg-cyan-500/15 border border-cyan-400/20 px-2.5 py-1.5 rounded-xl text-xs text-cyan-100">
-            <span class="truncate">#${i + 1} ${v.name} (${Math.round(v.duration)}с)</span>
-            <button onclick="removeBgVideo(${i})" class="text-rose-400 ml-2">✕</button>
+            <span class="truncate pr-1">#${i + 1} ${v.name} (${Math.round(v.duration)}с)</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveToMain(${i})" title="Сделать основным" class="text-[10px] bg-white/10 hover:bg-purple-500/30 px-1.5 py-0.5 rounded text-purple-300">↑Осн</button>
+              <button onclick="removeBgVideo(${i})" class="text-rose-400 px-1">✕</button>
+            </div>
           </div>
         `).join('');
       } else {
-        bgBox.innerHTML = 'Не выбрано';
+        bgBox.innerHTML = 'Не выбрано (GTA, Minecraft и др.)';
       }
 
       const refBox = document.getElementById('ref-video-box');
@@ -620,9 +635,24 @@
       updatePreview();
     }
 
-    window.removeMainVideo = () => { state.mainVideo = null; renderFileLists(); };
+    window.removeMainVideo = (idx) => { state.mainVideos.splice(idx, 1); renderFileLists(); };
     window.removeBgVideo = (idx) => { state.bgVideos.splice(idx, 1); renderFileLists(); };
+    window.moveToBg = (idx) => {
+      const [item] = state.mainVideos.splice(idx, 1);
+      if (item) state.bgVideos.push(item);
+      renderFileLists();
+    };
+    window.moveToMain = (idx) => {
+      const [item] = state.bgVideos.splice(idx, 1);
+      if (item) state.mainVideos.push(item);
+      renderFileLists();
+    };
     window.removeRefVideo = () => { state.refVideo = null; renderFileLists(); };
+    window.clearAllVideos = () => {
+      state.mainVideos = [];
+      state.bgVideos = [];
+      renderFileLists();
+    };
 
     async function handleFiles(fileList, role = 'auto') {
       const files = Array.from(fileList).filter((f) => f.type.startsWith('video/'));
@@ -631,19 +661,26 @@
         const item = { file, name: file.name, url: URL.createObjectURL(file), duration };
         if (role === 'ref') {
           state.refVideo = item;
-        } else if (role === 'main' || (!state.mainVideo && role === 'auto')) {
-          state.mainVideo = item;
-        } else {
+        } else if (role === 'main') {
+          state.mainVideos.push(item);
+        } else if (role === 'bg') {
           state.bgVideos.push(item);
+        } else {
+          // Если автозагрузка пачкой: 1-й файл (если основных ещё нет) -> Основное, остальные -> Фон
+          if (state.mainVideos.length === 0) {
+            state.mainVideos.push(item);
+          } else {
+            state.bgVideos.push(item);
+          }
         }
       }
       renderFileLists();
     }
 
-    document.getElementById('file-input-auto').addEventListener('change', (e) => handleFiles(e.target.files, 'auto'));
-    document.getElementById('file-input-main').addEventListener('change', (e) => handleFiles(e.target.files, 'main'));
-    document.getElementById('file-input-bg').addEventListener('change', (e) => handleFiles(e.target.files, 'bg'));
-    document.getElementById('file-input-ref').addEventListener('change', (e) => handleFiles(e.target.files, 'ref'));
+    document.getElementById('file-input-auto').addEventListener('change', (e) => { handleFiles(e.target.files, 'auto'); e.target.value = ''; });
+    document.getElementById('file-input-main').addEventListener('change', (e) => { handleFiles(e.target.files, 'main'); e.target.value = ''; });
+    document.getElementById('file-input-bg').addEventListener('change', (e) => { handleFiles(e.target.files, 'bg'); e.target.value = ''; });
+    document.getElementById('file-input-ref').addEventListener('change', (e) => { handleFiles(e.target.files, 'ref'); e.target.value = ''; });
 
     document.getElementById('file-input-music').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -708,8 +745,8 @@
       setStatus(`ИИ подключён (${state.aiModel})`);
     });
 
-    async function buildSegmentsList() {
-      const totalSec = Math.floor(state.mainVideo.duration);
+    async function buildSegmentsForVideo(videoObj, videoNum) {
+      const totalSec = Math.floor(videoObj.duration);
       const targetLen = state.clipDuration > 0 ? state.clipDuration : 45;
       const refNotes = document.getElementById('ref-prompt-input').value.trim();
       const refFileName = state.refVideo ? state.refVideo.name : '';
@@ -717,7 +754,7 @@
       if (state.apiKey) {
         try {
           const model = document.getElementById('ai-model-select').value;
-          const prompt = `Ты режиссёр монтажа Shorts/Reels. Разбей видео "${state.mainVideo.name}" длительностью ${totalSec} сек на последовательные сегменты по ~${targetLen} сек.
+          const prompt = `Ты режиссёр монтажа Shorts/Reels. Разбей видео "${videoObj.name}" длительностью ${totalSec} сек на последовательные сегменты по ~${targetLen} сек.
 ${refNotes ? `Пожелания пользователя: "${refNotes}".` : ''}
 ${refFileName ? `Приложен видео-пример: "${refFileName}".` : ''}
 ВАЖНО: Если в конце остаётся фрагмент короче ${targetLen} сек, ОБЯЗАТЕЛЬНО сохрани его как финальный клип до ${totalSec} сек!
@@ -748,8 +785,9 @@ ${refFileName ? `Приложен видео-пример: "${refFileName}".` : 
       while (cursor < totalSec) {
         const rem = totalSec - cursor;
         const end = rem <= targetLen ? totalSec : cursor + targetLen;
+        const prefix = state.mainVideos.length > 1 ? `Видео ${videoNum} • ` : '';
         list.push({
-          title: rem < targetLen ? `Клип #${idx} (Остаток ${rem}с)` : `Космо-клип #${idx}`,
+          title: rem < targetLen ? `${prefix}Клип #${idx} (Остаток ${rem}с)` : `${prefix}Клип #${idx}`,
           start: cursor,
           end,
         });
@@ -759,7 +797,6 @@ ${refFileName ? `Приложен видео-пример: "${refFileName}".` : 
       return list;
     }
 
-    // Сохранение на Телефон (в галерею) и на ПК
     window.saveClipForMobile = async (index) => {
       const clip = state.renderedClips[index];
       if (!clip) return;
@@ -795,7 +832,9 @@ ${refFileName ? `Приложен видео-пример: "${refFileName}".` : 
 
     document.getElementById('render-btn').addEventListener('click', async () => {
       if (!state.ffmpegLoaded) return alert('Движок видео ещё запускается. Подождите 3 секунды.');
-      if (!state.mainVideo || state.bgVideos.length === 0) return alert('Загрузите Основное и хотя бы одно Фоновое видео!');
+      if (state.mainVideos.length === 0 || state.bgVideos.length === 0) {
+        return alert('Добавьте хотя бы одно Основное и одно Фоновое видео!');
+      }
 
       state.isRendering = true;
       state.renderedClips = [];
@@ -803,16 +842,12 @@ ${refFileName ? `Приложен видео-пример: "${refFileName}".` : 
       renderBtn.disabled = true;
       document.getElementById('progress-wrapper').classList.remove('hidden');
 
-      setStatus('Анализ и разметка таймкодов...');
-      state.segments = await buildSegmentsList();
-
       const dims = getLayoutDimensions();
       const resultsList = document.getElementById('results-list');
       resultsList.innerHTML = '';
 
       try {
-        setStatus('Загрузка видео в память...');
-        await ffmpeg.writeFile('main.mp4', await fetchFile(state.mainVideo.file));
+        setStatus('Загрузка фоновых файлов в память...');
         for (let i = 0; i < state.bgVideos.length; i++) {
           await ffmpeg.writeFile(`bg_${i}.mp4`, await fetchFile(state.bgVideos[i].file));
         }
@@ -822,114 +857,74 @@ ${refFileName ? `Приложен видео-пример: "${refFileName}".` : 
 
         const mVol = (state.mainVolume / 100).toFixed(2);
         const bgVol = (state.musicVolume / 100).toFixed(2);
+        let globalClipCounter = 0;
 
-        for (let i = 0; i < state.segments.length; i++) {
-          const seg = state.segments[i];
-          const segDur = Math.max(1, seg.end - seg.start);
-          const bgIdx = i % state.bgVideos.length;
-          const bgItem = state.bgVideos[bgIdx];
-          const bgStart = (i * 10) % Math.max(1, Math.floor(bgItem.duration - segDur) || 1);
+        // Проходим по всем выбранным основным видео
+        for (let mIdx = 0; mIdx < state.mainVideos.length; mIdx++) {
+          const currentMain = state.mainVideos[mIdx];
+          setStatus(`Анализ видео ${mIdx + 1} из ${state.mainVideos.length}: «${currentMain.name}»...`);
+          const segments = await buildSegmentsForVideo(currentMain, mIdx + 1);
 
-          setStatus(`Сборка клипа ${i + 1} из ${state.segments.length}: «${seg.title}» (${segDur}с)...`);
-          const outName = `clip_${i + 1}.mp4`;
+          await ffmpeg.writeFile('current_main.mp4', await fetchFile(currentMain.file));
 
-          const mainCrop = buildCropFilter(0, dims.width, dims.mainH, state.mainX, state.mainY, state.mainZoom, 'main_v');
-          const bgCrop = buildCropFilter(1, dims.width, dims.bgH, state.bgX, state.bgY, state.bgZoom, 'bg_v');
-          const stackPart = state.mainPosition === 'top'
-            ? `[main_v][bg_v]vstack=inputs=2[v]`
-            : `[bg_v][main_v]vstack=inputs=2[v]`;
+          for (let i = 0; i < segments.length; i++) {
+            const seg = segments[i];
+            const segDur = Math.max(1, seg.end - seg.start);
+            const bgIdx = globalClipCounter % state.bgVideos.length;
+            const bgItem = state.bgVideos[bgIdx];
+            const bgStart = (globalClipCounter * 10) % Math.max(1, Math.floor(bgItem.duration - segDur) || 1);
 
-          const args = [
-            '-ss', String(seg.start),
-            '-t', String(segDur),
-            '-i', 'main.mp4',
-            '-stream_loop', '-1',
-            '-ss', String(bgStart),
-            '-t', String(segDur),
-            '-i', `bg_${bgIdx}.mp4`,
-          ];
+            globalClipCounter++;
+            setStatus(`Видео ${mIdx + 1}/${state.mainVideos.length} • Сборка клипа ${i + 1}/${segments.length}: «${seg.title}» (${segDur}с)...`);
+            const outName = `clip_${globalClipCounter}.mp4`;
 
-          if (state.bgMusic) {
-            args.push('-stream_loop', '-1', '-t', String(segDur), '-i', 'music.mp3');
-            const audioFilter = `[0:a]volume=${mVol}[a0];[2:a]volume=${bgVol}[a2];[a0][a2]amix=inputs=2:duration=first:dropout_transition=2[a]`;
-            args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
-            args.push('-map', '[v]', '-map', '[a]');
-          } else {
-            const audioFilter = `[0:a]volume=${mVol}[a]`;
-            args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
-            args.push('-map', '[v]', '-map', '[a]?');
-          }
+            const mainCrop = buildCropFilter(0, dims.width, dims.mainH, state.mainX, state.mainY, state.mainZoom, 'main_v');
+            const bgCrop = buildCropFilter(1, dims.width, dims.bgH, state.bgX, state.bgY, state.bgZoom, 'bg_v');
+            const stackPart = state.mainPosition === 'top'
+              ? `[main_v][bg_v]vstack=inputs=2[v]`
+              : `[bg_v][main_v]vstack=inputs=2[v]`;
 
-          args.push(
-            '-c:v', 'libx264',
-            '-preset', 'ultrafast',
-            '-crf', '26',
-            '-c:a', 'aac',
-            '-b:a', '128k',
-            '-shortest',
-            outName
-          );
+            const args = [
+              '-ss', String(seg.start),
+              '-t', String(segDur),
+              '-i', 'current_main.mp4',
+              '-stream_loop', '-1',
+              '-ss', String(bgStart),
+              '-t', String(segDur),
+              '-i', `bg_${bgIdx}.mp4`,
+            ];
 
-          await ffmpeg.exec(args);
+            if (state.bgMusic) {
+              args.push('-stream_loop', '-1', '-t', String(segDur), '-i', 'music.mp3');
+              const audioFilter = `[0:a]volume=${mVol}[a0];[2:a]volume=${bgVol}[a2];[a0][a2]amix=inputs=2:duration=first:dropout_transition=2[a]`;
+              args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
+              args.push('-map', '[v]', '-map', '[a]');
+            } else {
+              const audioFilter = `[0:a]volume=${mVol}[a]`;
+              args.push('-filter_complex', `${mainCrop};${bgCrop};${stackPart};${audioFilter}`);
+              args.push('-map', '[v]', '-map', '[a]?');
+            }
 
-          const data = await ffmpeg.readFile(outName);
-          const blob = new Blob([data.buffer], { type: 'video/mp4' });
-          const url = URL.createObjectURL(blob);
-          const filename = `cosmo_clip_${i + 1}_${segDur}s.mp4`;
+            args.push(
+              '-c:v', 'libx264',
+              '-preset', 'ultrafast',
+              '-crf', '26',
+              '-c:a', 'aac',
+              '-b:a', '128k',
+              '-shortest',
+              outName
+            );
 
-          const clipIndex = state.renderedClips.length;
-          state.renderedClips.push({ title: seg.title, filename, blob, url, duration: segDur });
+            await ffmpeg.exec(args);
 
-          const badge = document.getElementById('ready-badge');
-          badge.classList.remove('hidden');
-          badge.textContent = state.renderedClips.length;
-          document.getElementById('results-title').textContent = `Готовые видеоклипы (${state.renderedClips.length})`;
+            const data = await ffmpeg.readFile(outName);
+            const blob = new Blob([data.buffer], { type: 'video/mp4' });
+            const url = URL.createObjectURL(blob);
+            const filename = `cosmo_clip_${globalClipCounter}_${segDur}s.mp4`;
 
-          const card = document.createElement('div');
-          card.className = 'cosmo-input rounded-2xl p-3.5 space-y-3 border-purple-500/25';
-          card.innerHTML = `
-            <div class="flex items-center justify-between">
-              <div class="truncate pr-2">
-                <p class="text-sm font-bold text-white truncate">${seg.title}</p>
-                <p class="text-xs text-cyan-300">Длительность: ${segDur} сек • MP4</p>
-              </div>
-            </div>
-            <video src="${url}" controls playsinline class="w-full rounded-xl max-h-64 bg-black"></video>
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button onclick="saveClipForMobile(${clipIndex})" type="button" class="bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:opacity-90 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md">
-                📱 На Телефон
-              </button>
-              <button onclick="saveClipForPC(${clipIndex})" type="button" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                💻 На ПК (Файл)
-              </button>
-            </div>
-          `;
-          resultsList.appendChild(card);
-        }
+            const clipIndex = state.renderedClips.length;
+            state.renderedClips.push({ title: seg.title, filename, blob, url, duration: segDur });
 
-        setStatus('Готово! Открываем вкладку «2. Готовые видео»...');
-        switchMainTab('ready');
-      } catch (err) {
-        console.error(err);
-        setStatus('Ошибка сборки видео. Попробуйте ролики меньшего размера.');
-      } finally {
-        state.isRendering = false;
-        renderBtn.disabled = false;
-        document.getElementById('render-btn-text').textContent = 'Сделать видеоклипы';
-        document.getElementById('progress-wrapper').classList.add('hidden');
-      }
-    });
-
-    document.getElementById('download-zip-btn').addEventListener('click', async () => {
-      if (state.renderedClips.length === 0) return alert('Сначала создайте видео во вкладке «1. Сделать видео»!');
-      const zip = new JSZip();
-      state.renderedClips.forEach((c) => zip.file(c.filename, c.blob));
-      const content = await zip.generateAsync({ type: 'blob' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(content);
-      a.download = 'cosmo_clips.zip';
-      a.click();
-    });
-  </script>
-</body>
-</html>
+            const badge = document.getElementById('ready-badge');
+            badge.classList.remove('hidden');
+            badge.textContent = state.renderedClips.
