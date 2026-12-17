@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ClipForge AI — Нарезка видео с телефона</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0B0D12; }
+    ::-webkit-scrollbar-thumb { background: #262C3D; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0B0D12] text-slate-100 font-sans pb-12">
+
+  <!-- Шапка -->
+  <header class="border-b border-white/10 bg-[#11141D]/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center">
+          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
+        </div>
+        <h1 class="font-bold text-base tracking-tight">ClipForge AI</h1>
+      </div>
+      <span id="ffmpeg-badge" class="px-2.5 py-1 rounded-full border text-[11px] border-amber-500/30 bg-amber-500/10 text-amber-300">
+        ◌ Загрузка FFmpeg...
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3.5 py-5 space-y-5">
+
+    <!-- 1. Загрузка видео -->
+    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
+      <h2 class="font-semibold text-sm flex items-center gap-2">
+        <i data-lucide="upload" class="w-4 h-4 text-violet-400"></i> 1. Загрузка видео из галереи
+      </h2>
+
+      <label id="drop-zone" class="border-2 border-dashed border-white/15 active:border-violet-500 bg-[#0D1018] rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer">
+        <i data-lucide="folder-up" class="w-7 h-7 text-violet-400 mb-1.5"></i>
+        <p class="text-sm font-medium">Нажмите, чтобы выбрать 2 или более видео</p>
+        <p class="text-[11px] text-slate-400 mt-1">1-е видео — Основное (со звуком), остальные — Фон (без звука)</p>
+        <input id="file-input-auto" type="file" accept="video/*" multiple class="hidden" />
+      </label>
+
+      <div class="space-y-3">
+        <!-- Основное видео -->
+        <div class="bg-[#0D1018] border border-violet-500/30 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-violet-400 flex items-center gap-1">
+              <i data-lucide="film" class="w-3.5 h-3.5"></i> Основное видео
+            </span>
+            <label class="text-xs text-violet-300 underline cursor-pointer">
+              Выбрать
+              <input id="file-input-main" type="file" accept="video/*" class="hidden" />
+            </label>
+          </div>
+          <div id="main-video-box" class="text-xs text-slate-500 py-2 text-center">
+            Не выбрано (подкаст, фильм, интервью)
+          </div>
+        </div>
+
+        <!-- Дополнительные видео -->
+        <div class="bg-[#0D1018] border border-cyan-500/30 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
+              <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Дополнительные (Фон)
+            </span>
+            <label class="text-xs text-cyan-300 underline cursor-pointer">
+              + Добавить
+              <input id="file-input-bg" type="file" accept="video/*" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="bg-videos-box" class="text-xs text-slate-500 py-2 text-center space-y-1.5 max-h-28 overflow-y-auto">
+            Геймплей GTA / Minecraft (будут чередоваться)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Настройка макета и пропорций -->
+    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
+      <h2 class="font-semibold text-sm flex items-center gap-2">
+        <i data-lucide="arrow-up-down" class="w-4 h-4 text-fuchsia-400"></i> 2. Пропорции и расположение
+      </h2>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Итоговый формат экрана</label>
+          <select id="canvas-format" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-3 py-2.5 text-sm">
+            <option value="9:16" selected>9:16 Shorts / Reels (720×1280)</option>
+            <option value="9:16-hd">9:16 Full HD (1080×1920)</option>
+            <option value="4:5">4:5 Лента (1080×1350)</option>
+            <option value="1:1">1:1 Квадрат (1080×1080)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Основное видео</label>
+            <select id="main-ratio" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2.5 text-sm">
+              <option value="16:9" selected>16:9</option>
+              <option value="1:1">1:1</option>
+              <option value="4:5">4:5</option>
+              <option value="9:16">9:16</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Доп. видео</label>
+            <select id="bg-ratio" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2.5 text-sm">
+              <option value="9:16" selected>9:16</option>
+              <option value="1:1">1:1</option>
+              <option value="16:9">16:9</option>
+              <option value="4:5">4:5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-[#0D1018] p-2.5 rounded-xl border border-white/10">
+        <span class="text-xs text-slate-300">Основное видео:</span>
+        <div class="flex bg-[#161B28] p-1 rounded-lg">
+          <button id="pos-top" type="button" class="px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white">Сверху</button>
+          <button id="pos-bottom" type="button" class="px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400">Снизу</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Google Gemini AI -->
+    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
+      <h2 class="font-semibold text-sm flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> 3. Умная нарезка через Google Gemini AI
+      </h2>
+
+      <div class="space-y-2">
+        <input id="api-key-input" type="password" placeholder="Вставьте Google Gemini API Key" class="w-full bg-[#0D1018] border border-white/15 rounded-xl px-3 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="ai-model-select" class="bg-[#0D1018] border border-white/15 rounded-xl px-2.5 py-2 text-xs">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+          </select>
+          <button id="connect-ai-btn" type="button" class="bg-white/10 active:bg-white/20 text-xs font-medium rounded-xl px-3 py-2">
+            Подключить ИИ
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <span class="block text-[11px] text-slate-400">Длительность одного клипа (остаток в конце сохраняется):</span>
+        <div class="grid grid-cols-4 gap-1.5" id="duration-buttons">
+          <button data-sec="30" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">30с</button>
+          <button data-sec="45" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300">45с</button>
+          <button data-sec="60" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">60с</button>
+          <button data-sec="0" type="button" class="dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400">ИИ</button>
+        </div>
+      </div>
+
+      <button id="analyze-btn" type="button" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-sm font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> Найти моменты и разбить
+      </button>
+
+      <div id="segments-box" class="hidden bg-[#0D1018] border border-white/10 rounded-xl p-3 space-y-1.5 max-h-40 overflow-y-auto"></div>
+    </section>
+
+    <!-- 4. Live Preview и Генерация -->
+    <section class="bg-[#131722] border border-white/10 rounded-2xl p-4 flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-sm">Live Preview</h2>
+        <span id="preview-res-label" class="text-[11px] text-slate-400">720×1280</span>
+      </div>
+
+      <div id="preview-canvas" class="relative bg-black rounded-2xl overflow-hidden border-2 border-white/15 shadow-xl flex flex-col" style="width: 210px; height: 373px;">
+        <div id="preview-top" style="height: 32%;" class="relative w-full overflow-hidden bg-slate-900 flex items-center justify-center border-b border-white/10">
+          <span class="text-[11px] text-slate-500">Основное (16:9)</span>
+        </div>
+        <div id="preview-bottom" style="height: 68%;" class="relative w-full overflow-hidden bg-slate-950 flex items-center justify-center">
+          <span class="text-[11px] text-slate-500">Доп. видео (9:16)</span>
+        </div>
+      </div>
+
+      <button id="render-btn" type="button" class="mt-4 w-full bg-emerald-600 active:bg-emerald-500 disabled:opacity-40 text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+        <i data-lucide="play" class="w-5 h-5"></i>
+        <span id="render-btn-text">Сгенерировать все клипы</span>
+      </button>
+
+      <p id="status-log" class="text-xs text-slate-400 mt-2.5 text-center"></p>
+    </section>
+
+    <!-- 5. Готовые ролики -->
+    <section id="results-section" class="hidden bg-[#131722] border border-white/10 rounded-2xl p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 id="results-title" class="font-semibold text-sm">Готовые ролики</h2>
+        <button id="download-zip-btn" type="button" class="bg-violet-600 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5">
+          <i data-lucide="archive" class="w-3.5 h-3.5"></i> Всё в ZIP
+        </button>
+      </div>
+      <div id="results-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    const state = {
+      mainVideo: null,
+      bgVideos: [],
+      canvasFormat: '9:16',
+      mainRatio: '16:9',
+      bgRatio: '9:16',
+      mainPosition: 'top',
+      apiKey: localStorage.getItem('gemini_api_key') || '',
+      aiModel: 'gemini-2.5-flash',
+      clipDuration: 45,
+      segments: [],
+      renderedClips: [],
+      ffmpegLoaded: false,
+      isRendering: false,
+    };
+
+    const ASPECT_RATIOS = {
+      '9:16': { w: 9, h: 16 },
+      '1:1': { w: 1, h: 1 },
+      '16:9': { w: 16, h: 9 },
+      '4:5': { w: 4, h: 5 },
+    };
+
+    const CANVAS_FORMATS = {
+      '9:16': { width: 720, height: 1280, previewH: 373 },
+      '9:16-hd': { width: 1080, height: 1920, previewH: 373 },
+      '4:5': { width: 1080, height: 1350, previewH: 262 },
+      '1:1': { width: 1080, height: 1080, previewH: 210 },
+    };
+
+    const { FFmpeg } = FFmpegWASM;
+    const { fetchFile, toBlobURL } = FFmpegUtil;
+    const ffmpeg = new FFmpeg();
+
+    const apiKeyInput = document.getElementById('api-key-input');
+    if (state.apiKey) apiKeyInput.value = state.apiKey;
+
+    function setStatus(msg) {
+      document.getElementById('status-log').textContent = msg;
+    }
+
+    (async function initFFmpeg() {
+      const badge = document.getElementById('ffmpeg-badge');
+      try {
+        const baseURL = 'https://unpkg.com';
+        ffmpeg.on('progress', ({ progress }) => {
+          if (state.isRendering) {
+            const pct = Math.min(100, Math.round(progress * 100));
+            document.getElementById('render-btn-text').textContent = `Рендеринг... ${pct}%`;
+          }
+        });
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+        });
+        state.ffmpegLoaded = true;
+        badge.className = 'px-2.5 py-1 rounded-full border text-[11px] border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
+        badge.textContent = '● FFmpeg готов';
+      } catch (err) {
+        console.error(err);
+        badge.className = 'px-2.5 py-1 rounded-full border text-[11px] border-rose-500/30 bg-rose-500/10 text-rose-400';
+        badge.textContent = '✕ Нужен vercel.json';
+      }
+    })();
+
+    function getLayoutDimensions() {
+      const canvas = CANVAS_FORMATS[state.canvasFormat];
+      const mRatio = ASPECT_RATIOS[state.mainRatio];
+      let mainH = Math.round(canvas.width * (mRatio.h / mRatio.w));
+      if (mainH > Math.round(canvas.height * 0.75)) mainH = Math.round(canvas.height * 0.6);
+      mainH = mainH % 2 === 0 ? mainH : mainH - 1;
+      const bgH = canvas.height - mainH;
+      return { width: canvas.width, height: canvas.height, mainH, bgH, previewH: canvas.previewH };
+    }
+
+    function updatePreview() {
+      const dims = getLayoutDimensions();
+      document.getElementById('preview-res-label').textContent = `${dims.width}×${dims.height}`;
+      const canvasEl = document.getElementById('preview-canvas');
+      canvasEl.style.height = `${dims.previewH}px`;
+
+      const topH = state.mainPosition === 'top' ? dims.mainH : dims.bgH;
+      const topPct = Math.round((topH / dims.height) * 100);
+
+      const topEl = document.getElementById('preview-top');
+      const botEl = document.getElementById('preview-bottom');
+      topEl.style.height = `${topPct}%`;
+      botEl.style.height = `${100 - topPct}%`;
+
+      const topVideo = state.mainPosition === 'top' ? state.mainVideo : state.bgVideos[0];
+      const botVideo = state.mainPosition === 'bottom' ? state.mainVideo : state.bgVideos[0];
+
+      topEl.innerHTML = topVideo
+        ? `<video src="${topVideo.url}" muted autoplay loop playsinline class="w-full h-full object-cover"></video>`
+        : `<span class="text-[11px] text-slate-500">${state.mainPosition === 'top' ? 'Основное (' + state.mainRatio + ')' : 'Доп. (' + state.bgRatio + ')'}</span>`;
+
+      botEl.innerHTML = botVideo
+        ? `<video src="${botVideo.url}" muted autoplay loop playsinline class="w-full h-full object-cover"></video>`
+        : `<span class="text-[11px] text-slate-500">${state.mainPosition === 'bottom' ? 'Основное (' + state.mainRatio + ')' : 'Доп. (' + state.bgRatio + ')'}</span>`;
+    }
+
+    function getVideoDuration(file) {
+      return new Promise((resolve) => {
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration); };
+        v.src = URL.createObjectURL(file);
+      });
+    }
+
+    function renderFileLists() {
+      const mainBox = document.getElementById('main-video-box');
+      if (state.mainVideo) {
+        mainBox.innerHTML = `
+          <div class="flex items-center justify-between bg-white/5 p-2 rounded-lg text-left">
+            <div class="truncate pr-2">
+              <p class="text-xs font-medium text-slate-100 truncate">${state.mainVideo.name}</p>
+              <p class="text-[11px] text-slate-400">${Math.round(state.mainVideo.duration)} сек</p>
+            </div>
+            <button onclick="removeMainVideo()" class="text-rose-400 text-xs px-2">✕</button>
+          </div>`;
+      } else {
+        mainBox.innerHTML = 'Не выбрано (подкаст, фильм, интервью)';
+      }
+
+      const bgBox = document.getElementById('bg-videos-box');
+      if (state.bgVideos.length > 0) {
+        bgBox.innerHTML = state.bgVideos.map((v, i) => `
+          <div class="flex items-center justify-between bg-white/5 px-2.5 py-1.5 rounded-lg text-xs text-slate-200">
+            <span class="truncate">#${i + 1} ${v.name} (${Math.round(v.duration)}с)</span>
+            <button onclick="removeBgVideo(${i})" class="text-rose-400 ml-2">✕</button>
+          </div>
+        `).join('');
+      } else {
+        bgBox.innerHTML = 'Геймплей GTA / Minecraft (будут чередоваться)';
+      }
+      updatePreview();
+    }
+
+    window.removeMainVideo = () => { state.mainVideo = null; renderFileLists(); };
+    window.removeBgVideo = (idx) => { state.bgVideos.splice(idx, 1); renderFileLists(); };
+
+    async function handleFiles(fileList, role = 'auto') {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith('video/'));
+      for (const file of files) {
+        const duration = await getVideoDuration(file);
+        const item = { file, name: file.name, url: URL.createObjectURL(file), duration };
+        if (role === 'main' || (!state.mainVideo && role === 'auto')) {
+          state.mainVideo = item;
+        } else {
+          state.bgVideos.push(item);
+        }
+      }
+      renderFileLists();
+    }
+
+    document.getElementById('file-input-auto').addEventListener('change', (e) => handleFiles(e.target.files, 'auto'));
+    document.getElementById('file-input-main').addEventListener('change', (e) => handleFiles(e.target.files, 'main'));
+    document.getElementById('file-input-bg').addEventListener('change', (e) => handleFiles(e.target.files, 'bg'));
+
+    document.getElementById('canvas-format').addEventListener('change', (e) => { state.canvasFormat = e.target.value; updatePreview(); });
+    document.getElementById('main-ratio').addEventListener('change', (e) => { state.mainRatio = e.target.value; updatePreview(); });
+    document.getElementById('bg-ratio').addEventListener('change', (e) => { state.bgRatio = e.target.value; updatePreview(); });
+
+    document.getElementById('pos-top').addEventListener('click', () => {
+      state.mainPosition = 'top';
+      document.getElementById('pos-top').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white';
+      document.getElementById('pos-bottom').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400';
+      updatePreview();
+    });
+
+    document.getElementById('pos-bottom').addEventListener('click', () => {
+      state.mainPosition = 'bottom';
+      document.getElementById('pos-bottom').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-violet-600 text-white';
+      document.getElementById('pos-top').className = 'px-3.5 py-1.5 rounded-md text-xs font-medium text-slate-400';
+      updatePreview();
+    });
+
+    document.querySelectorAll('.dur-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.clipDuration = Number(btn.dataset.sec);
+        document.querySelectorAll('.dur-btn').forEach((b) => {
+          b.className = 'dur-btn py-2 rounded-lg text-xs font-medium border bg-[#0D1018] border-white/10 text-slate-400';
+        });
+        btn.className = 'dur-btn py-2 rounded-lg text-xs font-medium border bg-violet-600/20 border-violet-500 text-violet-300';
+      });
+    });
+
+    document.getElementById('connect-ai-btn').addEventListener('click', () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) return alert('Введите API ключ Google Gemini');
+      state.apiKey = key;
+      state.aiModel = document.getElementById('ai-model-select').value;
+      localStorage.setItem('gemini_api_key', key);
+      document.getElementById('connect-ai-btn').textContent = '✓ Подключено';
+      setStatus(`Подключено к ${state.aiModel}`);
+    });
+
+    document.getElementById('analyze-btn').addEventListener('click', async () => {
+      if (!state.mainVideo) return alert('Сначала выберите Основное видео!');
+      const totalSec = Math.floor(state.mainVideo.duration);
+      const targetLen = state.clipDuration > 0 ? state.clipDuration : 45;
+      setStatus('Анализ видео и подбор сегментов...');
+
+      let parsedSegments = null;
+      if (state.apiKey) {
+        try {
+          const model = document.getElementById('ai-model-select').value;
+          const prompt = `Разбей видео "${state.mainVideo.name}" длительностью ${totalSec} сек на последовательные сегменты по ~${targetLen} сек. Если в конце остаётся короткий остаток (меньше ${targetLen} сек), обязательно сохрани его как финальный клип до ${totalSec} сек. Верни ТОЛЬКО JSON-массив: [{"title":"Момент","start":0,"end":45}]`;
+          const res = await fetch(`https://googleapis.com{model}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          });
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const arr = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+          if (Array.isArray(arr) && arr.length > 0) {
+            const last = arr[arr.length - 1];
+            if (last.end < totalSec - 1) arr.push({ title: 'Финальный остаток', start: last.end, end: totalSec });
+            parsedSegments = arr;
+          }
+        } catch (e) { console.warn(e); }
+      }
+
+      if (!parsedSegments) {
+        parsedSegments = [];
+        let cursor = 0, idx = 1;
+        while (cursor < totalSec) {
+          const rem = totalSec - cursor;
+          const end = rem <= targetLen ? totalSec : cursor + targetLen;
+          parsedSegments.push({
+            title: rem < targetLen ? `Клип #${idx} (Остаток ${rem}с)` : `Момент #${idx}`,
+            start: cursor,
+            end,
+          });
+          cursor = end;
+          idx++;
+        }
+      }
+
+      state.segments = parsedSegments;
+      const box = document.getElementById('segments-box');
+      box.classList.remove('hidden');
+      box.innerHTML = state.segments.map((s, i) => `
+        <div class="flex items-center justify-between text-xs bg-white/5 px-2.5 py-1.5 rounded-lg">
+          <span class="text-slate-200 truncate pr-2">${i + 1}. ${s.title}</span>
+          <span class="text-violet-400 font-mono shrink-0">${s.start}с–${s.end}с</span>
+        </div>
+      `).join('');
+      setStatus(`Найдено фрагментов: ${state.segments.length}`);
+    });
+
+    document.getElementById('render-btn').addEventListener('click', async () => {
+      if (!state.ffmpegLoaded) return alert('FFmpeg не готов. Убедитесь, что сайт запущен на Vercel с файлом vercel.json.');
+      if (!state.mainVideo || state.bgVideos.length === 0) return alert('Загрузите Основное и Дополнительное видео!');
+      if (state.segments.length === 0) return alert('Нажмите «Найти моменты и разбить»!');
+
+      state.isRendering = true;
+      state.renderedClips = [];
+      const renderBtn = document.getElementById('render-btn');
+      renderBtn.disabled = true;
+
+      const dims = getLayoutDimensions();
+      const resultsSection = document.getElementById('results-section');
+      const resultsList = document.getElementById('results-list');
+      resultsSection.classList.remove('hidden');
+      resultsList.innerHTML = '';
+
+      try {
+        setStatus('Подготовка файлов в памяти телефона...');
+        await ffmpeg.writeFile('main.mp4', await fetchFile(state.mainVideo.file));
+        for (let i = 0; i < state.bgVideos.length; i++) {
+          await ffmpeg.writeFile(`bg_${i}.mp4`, await fetchFile(state.bgVideos[i].file));
+        }
+
+        for (let i = 0; i < state.segments.length; i++) {
+          const seg = state.segments[i];
+          const segDur = Math.max(1, seg.end - seg.start);
+          const bgIdx = i % state.bgVideos.length;
+          const bgItem = state.bgVideos[bgIdx];
+          const bgStart = (i * 10) % Math.max(1, Math.floor(bgItem.duration - segDur) || 1);
+
+          setStatus(`Создание клипа ${i + 1} из ${state.segments.length} (${segDur} сек)...`);
+          const outName = `clip_${i + 1}.mp4`;
+
+          const filterComplex = state.mainPosition === 'top'
+            ? `[0:v]scale=${dims.width}:${dims.mainH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.mainH}[top];[1:v]scale=${dims.width}:${dims.bgH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.bgH}[bottom];[top][bottom]vstack=inputs=2[v]`
+            : `[1:v]scale=${dims.width}:${dims.bgH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.bgH}[top];[0:v]scale=${dims.width}:${dims.mainH}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.mainH}[bottom];[top][bottom]vstack=inputs=2[v]`;
+
+          await ffmpeg.exec([
+            '-ss', String(seg.start),
+            '-t', String(segDur),
+            '-i', 'main.mp4',
+            '-stream_loop', '-1',
+            '-ss', String(bgStart),
+            '-t', String(segDur),
+            '-i', `bg_${bgIdx}.mp4`,
+            '-filter_complex', filterComplex,
+            '-map', '[v]',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'ultrafast',
+            '-crf', '27',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-shortest',
+            outName,
+          ]);
+
+          const data = await ffmpeg.readFile(outName);
+          const blob = new Blob([data.buffer], { type: 'video/mp4' });
+          const url = URL.createObjectURL(blob);
+          const filename = `short_${i + 1}_${segDur}s.mp4`;
+
+          state.renderedClips.push({ filename, blob, url });
+          document.getElementById('results-title').textContent = `Готовые ролики (${state.renderedClips.length})`;
+
+          const card = document.createElement('div');
+          card.className = 'bg-[#0D1018] border border-white/10 rounded-xl p-3 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium">${seg.title}</p>
+                <p class="text-[11px] text-slate-400">${segDur} сек</p>
+              </div>
+              <a href="${url}" download="${filename}" class="bg-white/10 px-3 py-1.5 rounded-lg text-xs font-medium">Скачать</a>
+            </div>
+            <video src="${url}" controls playsinline class="w-full rounded-lg max-h-56 bg-black"></video>
+          `;
+          resultsList.appendChild(card);
+        }
+        setStatus('Все клипы готовы!');
+      } catch (err) {
+        console.error(err);
+        setStatus('Ошибка рендеринга. Попробуйте ролики меньшего размера.');
+      } finally {
+        state.isRendering = false;
+        renderBtn.disabled = false;
+        document.getElementById('render-btn-text').textContent = 'Сгенерировать все клипы';
+      }
+    });
+
+    document.getElementById('download-zip-btn').addEventListener('click', async () => {
+      if (state.renderedClips.length === 0) return;
+      const zip = new JSZip();
+      state.renderedClips.forEach((c) => zip.file(c.filename, c.blob));
+      const content = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(content);
+      a.download = 'clipforge_shorts.zip';
+      a.click();
+    });
+  </script>
+</body>
+</html>
